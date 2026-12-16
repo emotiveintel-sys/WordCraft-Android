@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_save_as"
+        android:title="Save As (.docx)"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_export_pdf"
+        android:title="Export / Print as PDF"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_export_txt"
+        android:title="Export as Plain Text (.txt)"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_toggle_layout"
+        android:title="Switch Mobile / Print View"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_toggle_dark_page"
+        android:title="Toggle Dark Canvas"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_word_count"
+        android:title="Word &amp; Character Count"
+        app:showAsAction="never" />
+</menu>

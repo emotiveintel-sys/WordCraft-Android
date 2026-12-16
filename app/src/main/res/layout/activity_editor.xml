@@ -1,0 +1,435 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/editorRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/canvas_bg"
+    android:orientation="vertical">
+
+    <!-- MS Word Top Blue Action Bar -->
+    <LinearLayout
+        android:id="@+id/topToolbar"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:background="@color/word_blue"
+        android:elevation="4dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="6dp">
+
+        <ImageButton
+            android:id="@+id/btnBack"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Back"
+            android:padding="8dp"
+            android:src="@drawable/ic_back"
+            app:tint="@color/white" />
+
+        <LinearLayout
+            android:id="@+id/titleContainer"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvDocTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Document.docx"
+                    android:textColor="@color/white"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <View
+                    android:id="@+id/viewUnsavedDot"
+                    android:layout_width="7dp"
+                    android:layout_height="7dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_color_circle"
+                    android:backgroundTint="@color/unsaved_dot"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvSaveStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/saved"
+                android:textColor="#CCFFFFFF"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btnUndo"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Undo"
+            android:padding="7dp"
+            android:src="@drawable/ic_undo"
+            app:tint="@color/white" />
+
+        <ImageButton
+            android:id="@+id/btnRedo"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Redo"
+            android:padding="7dp"
+            android:src="@drawable/ic_redo"
+            app:tint="@color/white" />
+
+        <ImageButton
+            android:id="@+id/btnFindToggle"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Find and Replace"
+            android:padding="7dp"
+            android:src="@drawable/ic_search"
+            app:tint="@color/white" />
+
+        <ImageButton
+            android:id="@+id/btnReadMode"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Toggle Read Mode"
+            android:padding="7dp"
+            android:src="@drawable/ic_visibility"
+            app:tint="@color/white" />
+
+        <ImageButton
+            android:id="@+id/btnSave"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Save"
+            android:padding="7dp"
+            android:src="@drawable/ic_save"
+            app:tint="@color/white" />
+
+        <ImageButton
+            android:id="@+id/btnMore"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="More Options"
+            android:padding="7dp"
+            android:src="@drawable/ic_more"
+            app:tint="@color/white" />
+    </LinearLayout>
+
+    <!-- Collapsible Find & Replace Bar -->
+    <LinearLayout
+        android:id="@+id/findReplaceBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/white"
+        android:elevation="3dp"
+        android:orientation="vertical"
+        android:padding="8dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/etFind"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_chip_outline"
+                android:hint="Find text..."
+                android:paddingHorizontal="10dp"
+                android:singleLine="true"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/tvMatchCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="8dp"
+                android:text="0/0"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFindNext"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="Next"
+                android:textSize="12sp" />
+
+            <ImageButton
+                android:id="@+id/btnCloseFind"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Close Find"
+                android:padding="6dp"
+                android:src="@drawable/ic_close" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/etReplace"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_chip_outline"
+                android:hint="Replace with..."
+                android:paddingHorizontal="10dp"
+                android:singleLine="true"
+                android:textSize="13sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnReplaceOne"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="Replace"
+                android:textSize="12sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnReplaceAll"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="All"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Document Canvas Workspace -->
+    <ScrollView
+        android:id="@+id/docScrollView"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:padding="12dp">
+
+        <FrameLayout
+            android:id="@+id/pageContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_page_sheet"
+            android:elevation="2dp"
+            android:minHeight="620dp"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="24dp">
+
+            <EditText
+                android:id="@+id/etDocument"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@null"
+                android:gravity="top|start"
+                android:hint="@string/editor_hint"
+                android:inputType="textMultiLine|textCapSentences"
+                android:lineSpacingMultiplier="1.25"
+                android:minHeight="560dp"
+                android:textColor="@color/text_primary"
+                android:textColorHint="#9AA0A6"
+                android:textSize="15sp" />
+        </FrameLayout>
+    </ScrollView>
+
+    <!-- Subtle Status Strip -->
+    <LinearLayout
+        android:id="@+id/statusBar"
+        android:layout_width="match_parent"
+        android:layout_height="24dp"
+        android:background="@color/ribbon_bg"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp">
+
+        <TextView
+            android:id="@+id/tvWordCount"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="0 words  •  0 chars"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/tvLayoutMode"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Print Layout"
+            android:textColor="@color/word_blue"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/divider_color" />
+
+    <!-- MS Word Quick Formatting Ribbon -->
+    <LinearLayout
+        android:id="@+id/quickRibbon"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:background="@color/ribbon_bg"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="6dp">
+
+        <HorizontalScrollView
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageButton
+                    android:id="@+id/btnBold"
+                    style="@style/RibbonIconButton"
+                    android:contentDescription="Bold"
+                    android:src="@drawable/ic_bold" />
+
+                <ImageButton
+                    android:id="@+id/btnItalic"
+                    style="@style/RibbonIconButton"
+                    android:contentDescription="Italic"
+                    android:src="@drawable/ic_italic" />
+
+                <ImageButton
+                    android:id="@+id/btnUnderline"
+                    style="@style/RibbonIconButton"
+                    android:contentDescription="Underline"
+                    android:src="@drawable/ic_underline" />
+
+                <ImageButton
+                    android:id="@+id/btnStrike"
+                    style="@style/RibbonIconButton"
+                    android:contentDescription="Strikethrough"
+                    android:src="@drawable/ic_strikethrough" />
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="22dp"
+                    android:layout_marginHorizontal="4dp"
+                    android:background="@color/divider_color" />
+
+                <ImageButton
+                    android:id="@+id/btnHighlightQuick"
+                    style="@style/RibbonIconButton"
+                    android:contentDescription="Highlight"
+                    android:src="@drawable/ic_highlight" />
+
+                <ImageButton
+                    android:id="@+id/btnColorQuick"
+                    style="@style/RibbonIconButton"
+                    android:contentDescription="Text Color"
+                    android:src="@drawable/ic_text_color" />
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="22dp"
+                    android:layout_marginHorizontal="4dp"
+                    android:background="@color/divider_color" />
+
+                <ImageButton
+                    android:id="@+id/btnBulletList"
+                    style="@style/RibbonIconButton"
+                    android:contentDescription="Bullet List"
+                    android:src="@drawable/ic_list_bullet" />
+
+                <ImageButton
+                    android:id="@+id/btnNumberedList"
+                    style="@style/RibbonIconButton"
+                    android:contentDescription="Numbered List"
+                    android:src="@drawable/ic_list_numbered" />
+
+                <ImageButton
+                    android:id="@+id/btnAlignLeftQuick"
+                    style="@style/RibbonIconButton"
+                    android:contentDescription="Align Left"
+                    android:src="@drawable/ic_align_left" />
+
+                <ImageButton
+                    android:id="@+id/btnAlignCenterQuick"
+                    style="@style/RibbonIconButton"
+                    android:contentDescription="Align Center"
+                    android:src="@drawable/ic_align_center" />
+
+                <ImageButton
+                    android:id="@+id/btnAlignRightQuick"
+                    style="@style/RibbonIconButton"
+                    android:contentDescription="Align Right"
+                    android:src="@drawable/ic_align_right" />
+
+                <ImageButton
+                    android:id="@+id/btnClearFormatQuick"
+                    style="@style/RibbonIconButton"
+                    android:contentDescription="Clear Formatting"
+                    android:src="@drawable/ic_clear_format" />
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="26dp"
+            android:layout_marginHorizontal="4dp"
+            android:background="@color/divider_color" />
+
+        <ImageButton
+            android:id="@+id/btnExpandRibbon"
+            android:layout_width="40dp"
+            android:layout_height="38dp"
+            android:background="@drawable/bg_ribbon_btn"
+            android:contentDescription="Expand Formatting Options"
+            android:padding="7dp"
+            android:src="@drawable/ic_expand_up"
+            app:tint="@color/word_blue" />
+    </LinearLayout>
+
+    <!-- Expandable MS Word Full Formatting Drawer -->
+    <include
+        android:id="@+id/formattingDrawer"
+        layout="@layout/view_formatting_drawer"
+        android:layout_width="match_parent"
+        android:layout_height="270dp" />
+
+</LinearLayout>
