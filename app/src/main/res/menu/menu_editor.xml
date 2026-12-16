@@ -2,6 +2,10 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
+        android:id="@+id/action_insert_photo"
+        android:title="Insert Photo (CV / Resume)"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_save_as"
         android:title="Save As (.docx)"
         app:showAsAction="never" />

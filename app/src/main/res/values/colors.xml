@@ -17,4 +17,5 @@
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
     <color name="unsaved_dot">#FFB300</color>
+    <color name="danger_red">#D93025</color>
 </resources>

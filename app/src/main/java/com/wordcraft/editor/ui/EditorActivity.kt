@@ -38,14 +38,18 @@ import com.wordcraft.editor.R
 import com.wordcraft.editor.data.RecentDocsManager
 import com.wordcraft.editor.databinding.ActivityEditorBinding
 import com.wordcraft.editor.docx.DocxEngine
+import com.wordcraft.editor.editor.FloatingPhotoView
+import com.wordcraft.editor.editor.ImageUtils
 import com.wordcraft.editor.editor.RichTextHelper
 import com.wordcraft.editor.editor.UndoRedoManager
+import com.wordcraft.editor.model.DocumentPhoto
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
 
 class EditorActivity : AppCompatActivity() {
 
@@ -59,6 +63,9 @@ class EditorActivity : AppCompatActivity() {
     private lateinit var recentDocsManager: RecentDocsManager
     private val undoRedoManager = UndoRedoManager()
     private val activeFormat = RichTextHelper.ActiveFormatting()
+
+    private val photoViews = mutableListOf<FloatingPhotoView>()
+    private var selectedPhotoView: FloatingPhotoView? = null
 
     private var currentUri: Uri? = null
     private var currentDocName: String = "Document.docx"
@@ -97,6 +104,14 @@ class EditorActivity : AppCompatActivity() {
         Color.parseColor("#E0E0E0") to "#E0E0E0"
     )
 
+    private val pickPhotoLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            insertPhotoFromUri(uri)
+        }
+    }
+
     private val saveAsDocxLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument(
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -128,6 +143,7 @@ class EditorActivity : AppCompatActivity() {
         setupInsets()
         setupTopBar()
         setupEditorListener()
+        setupPhotoActionBar()
         setupQuickRibbon()
         setupFormattingDrawer()
         setupFindReplace()
@@ -180,6 +196,10 @@ class EditorActivity : AppCompatActivity() {
             popup.menuInflater.inflate(R.menu.menu_editor, popup.menu)
             popup.setOnMenuItemClickListener { item ->
                 when (item.itemId) {
+                    R.id.action_insert_photo -> {
+                        launchPhotoPicker()
+                        true
+                    }
                     R.id.action_save_as -> {
                         saveAsDocxLauncher.launch(ensureDocxExtension(currentDocName))
                         true
@@ -237,7 +257,13 @@ class EditorActivity : AppCompatActivity() {
             }
         })
 
-        binding.etDocument.setOnClickListener { refreshRibbonStateFromCursor() }
+        binding.etDocument.setOnClickListener {
+            clearPhotoSelection()
+            refreshRibbonStateFromCursor()
+        }
+        binding.etDocument.setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus) clearPhotoSelection()
+        }
         binding.etDocument.setOnKeyListener { _, _, _ ->
             binding.etDocument.post { refreshRibbonStateFromCursor() }
             false
@@ -252,7 +278,182 @@ class EditorActivity : AppCompatActivity() {
         }
     }
 
+    // =========================================================================
+    // PHOTO INSERTION, MOVEMENT, RESIZING & SELECTION
+    // =========================================================================
+
+    private fun launchPhotoPicker() {
+        if (isReadOnlyMode) {
+            Toast.makeText(this, "Switch to Edit Mode to add photos", Toast.LENGTH_SHORT).show()
+            return
+        }
+        pickPhotoLauncher.launch("image/*")
+    }
+
+    private fun insertPhotoFromUri(uri: Uri) {
+        lifecycleScope.launch {
+            val decoded = withContext(Dispatchers.IO) {
+                ImageUtils.decodeAndCompress(contentResolver, uri, maxDimensionPx = 960)
+            }
+            if (decoded == null) {
+                Toast.makeText(this@EditorActivity, "Could not load selected image", Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+
+            val density = resources.displayMetrics.density
+            val pageWidthDp = (binding.pageContainer.width / density).takeIf { it > 60f } ?: 320f
+            val scrollYDp = (binding.docScrollView.scrollY / density).coerceAtLeast(0f)
+
+            val aspect = decoded.widthPx.toFloat() / decoded.heightPx.coerceAtLeast(1).toFloat()
+            val targetWidthDp = 115f.coerceAtMost(pageWidthDp * 0.45f)
+            val targetHeightDp = (targetWidthDp / aspect).coerceIn(56f, 220f)
+
+            // Place in top-right area of visible page (standard CV/Resume photo position)
+            val offsetIndex = photoViews.size % 4
+            val startXDp = (pageWidthDp - targetWidthDp - 20f - offsetIndex * 14f).coerceAtLeast(16f)
+            val startYDp = scrollYDp + 24f + offsetIndex * 18f
+
+            val photo = DocumentPhoto(
+                id = UUID.randomUUID().toString(),
+                imageBytes = decoded.bytes,
+                mimeType = "image/png",
+                xDp = startXDp,
+                yDp = startYDp,
+                widthDp = targetWidthDp,
+                heightDp = targetHeightDp,
+                isCircular = false
+            )
+
+            val view = addPhotoViewToCanvas(photo)
+            selectPhotoView(view)
+            markUnsaved()
+            Toast.makeText(
+                this@EditorActivity,
+                "Photo added — drag to move, drag corners to resize",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    private fun addPhotoViewToCanvas(photo: DocumentPhoto): FloatingPhotoView {
+        val fpv = FloatingPhotoView(
+            context = this,
+            photo = photo,
+            onSelected = { clicked -> selectPhotoView(clicked) },
+            onTransformChanged = { updated ->
+                markUnsaved()
+                updatePhotoDimensionsLabel(updated)
+            }
+        )
+        photoViews.add(fpv)
+        binding.photoOverlayContainer.addView(fpv, fpv.buildLayoutParams())
+        return fpv
+    }
+
+    private fun selectPhotoView(target: FloatingPhotoView) {
+        if (isReadOnlyMode) return
+        hideKeyboard()
+        if (isDrawerExpanded) {
+            isDrawerExpanded = false
+            binding.formattingDrawer.root.visibility = View.GONE
+            binding.btnExpandRibbon.setImageResource(R.drawable.ic_expand_up)
+        }
+
+        selectedPhotoView = target
+        for (v in photoViews) {
+            v.isPhotoSelected = (v === target)
+        }
+
+        binding.quickRibbon.visibility = View.GONE
+        binding.photoActionBar.visibility = View.VISIBLE
+        binding.btnPhotoShapeToggle.text = if (target.photo.isCircular) "Square" else "Circle"
+        updatePhotoDimensionsLabel(target.photo)
+    }
+
+    private fun clearPhotoSelection() {
+        if (selectedPhotoView == null) return
+        selectedPhotoView = null
+        for (v in photoViews) {
+            v.isPhotoSelected = false
+        }
+        binding.photoActionBar.visibility = View.GONE
+        if (!isReadOnlyMode) {
+            binding.quickRibbon.visibility = View.VISIBLE
+        }
+    }
+
+    private fun updatePhotoDimensionsLabel(photo: DocumentPhoto) {
+        val w = photo.widthDp.toInt()
+        val h = photo.heightDp.toInt()
+        binding.tvPhotoDimensions.text = "Photo ($w × $h)"
+    }
+
+    private fun setupPhotoActionBar() {
+        binding.btnPhotoShapeToggle.setOnClickListener {
+            val view = selectedPhotoView ?: return@setOnClickListener
+            view.photo.isCircular = !view.photo.isCircular
+            if (view.photo.isCircular) {
+                // Make square bounds for clean circle portrait
+                val side = minOf(view.photo.widthDp, view.photo.heightDp)
+                view.photo.widthDp = side
+                view.photo.heightDp = side
+                view.layoutParams = view.buildLayoutParams()
+            }
+            view.applyShapeClip()
+            binding.btnPhotoShapeToggle.text = if (view.photo.isCircular) "Square" else "Circle"
+            updatePhotoDimensionsLabel(view.photo)
+            markUnsaved()
+        }
+
+        binding.btnPhotoBringFront.setOnClickListener {
+            val view = selectedPhotoView ?: return@setOnClickListener
+            view.bringToFront()
+            photoViews.remove(view)
+            photoViews.add(view)
+            markUnsaved()
+            Toast.makeText(this, "Brought photo to front", Toast.LENGTH_SHORT).show()
+        }
+
+        binding.btnPhotoDuplicate.setOnClickListener {
+            val view = selectedPhotoView ?: return@setOnClickListener
+            val orig = view.photo
+            val copy = DocumentPhoto(
+                id = UUID.randomUUID().toString(),
+                imageBytes = orig.imageBytes,
+                mimeType = orig.mimeType,
+                xDp = orig.xDp + 18f,
+                yDp = orig.yDp + 18f,
+                widthDp = orig.widthDp,
+                heightDp = orig.heightDp,
+                isCircular = orig.isCircular
+            )
+            val newView = addPhotoViewToCanvas(copy)
+            selectPhotoView(newView)
+            markUnsaved()
+        }
+
+        binding.btnPhotoDelete.setOnClickListener {
+            val view = selectedPhotoView ?: return@setOnClickListener
+            binding.photoOverlayContainer.removeView(view)
+            photoViews.remove(view)
+            clearPhotoSelection()
+            markUnsaved()
+            Toast.makeText(this, "Photo removed", Toast.LENGTH_SHORT).show()
+        }
+
+        binding.btnPhotoDone.setOnClickListener {
+            clearPhotoSelection()
+        }
+    }
+
+    // =========================================================================
+    // FORMATTING RIBBON & DRAWER
+    // =========================================================================
+
     private fun setupQuickRibbon() {
+        binding.btnInsertPhotoQuick.setOnClickListener {
+            launchPhotoPicker()
+        }
         binding.btnBold.setOnClickListener {
             runEditAction { RichTextHelper.toggleBold(binding.etDocument, activeFormat) }
         }
@@ -374,6 +575,9 @@ class EditorActivity : AppCompatActivity() {
         drawer.btnIndentDec.setOnClickListener {
             runEditAction { RichTextHelper.decreaseIndent(binding.etDocument) }
         }
+        drawer.btnDrawerInsertPhoto.setOnClickListener {
+            launchPhotoPicker()
+        }
         drawer.btnInsertDate.setOnClickListener {
             val formatted = SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date())
             insertAtCursor(formatted)
@@ -486,7 +690,9 @@ class EditorActivity : AppCompatActivity() {
     private fun setupBackNavigation() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (isDrawerExpanded) {
+                if (selectedPhotoView != null) {
+                    clearPhotoSelection()
+                } else if (isDrawerExpanded) {
                     isDrawerExpanded = false
                     binding.formattingDrawer.root.visibility = View.GONE
                     binding.btnExpandRibbon.setImageResource(R.drawable.ic_expand_up)
@@ -516,7 +722,12 @@ class EditorActivity : AppCompatActivity() {
                     }
                 }
                 if (loaded != null) {
-                    setEditorContentSilently(loaded)
+                    setEditorContentSilently(loaded.text)
+                    binding.photoOverlayContainer.removeAllViews()
+                    photoViews.clear()
+                    for (photo in loaded.photos) {
+                        addPhotoViewToCanvas(photo)
+                    }
                     recentDocsManager.addOrUpdate(incomingUri.toString(), currentDocName)
                     hasUnsavedChanges = false
                     updateSaveIndicator()
@@ -548,6 +759,7 @@ class EditorActivity : AppCompatActivity() {
     }
 
     private fun saveDocument() {
+        clearPhotoSelection()
         val uri = currentUri
         if (uri != null) {
             saveToUri(uri)
@@ -558,19 +770,20 @@ class EditorActivity : AppCompatActivity() {
 
     private fun saveToUri(uri: Uri) {
         val contentCopy = SpannableStringBuilder(binding.etDocument.text)
+        val photosCopy = photoViews.map { it.photo.copy() }
         binding.tvSaveStatus.text = "Saving..."
 
         lifecycleScope.launch {
             val success = withContext(Dispatchers.IO) {
                 try {
                     contentResolver.openOutputStream(uri, "wt")?.use { out ->
-                        DocxEngine.writeDocx(contentCopy, out)
+                        DocxEngine.writeDocx(contentCopy, photosCopy, out)
                     } ?: return@withContext false
                     true
                 } catch (_: Exception) {
                     try {
                         contentResolver.openOutputStream(uri)?.use { out ->
-                            DocxEngine.writeDocx(contentCopy, out)
+                            DocxEngine.writeDocx(contentCopy, photosCopy, out)
                         } ?: return@withContext false
                         true
                     } catch (_: Exception) {
@@ -618,7 +831,9 @@ class EditorActivity : AppCompatActivity() {
     }
 
     private fun exportAsPdf() {
-        val html = DocxEngine.toPrintableHtml(binding.etDocument.text, currentDocName)
+        clearPhotoSelection()
+        val photosCopy = photoViews.map { it.photo.copy() }
+        val html = DocxEngine.toPrintableHtml(binding.etDocument.text, photosCopy, currentDocName)
         val wv = WebView(this)
         wv.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView, url: String) {
@@ -687,6 +902,7 @@ class EditorActivity : AppCompatActivity() {
 
     private fun toggleReadOnlyMode() {
         isReadOnlyMode = !isReadOnlyMode
+        clearPhotoSelection()
         binding.etDocument.isFocusable = !isReadOnlyMode
         binding.etDocument.isFocusableInTouchMode = !isReadOnlyMode
         binding.etDocument.isCursorVisible = !isReadOnlyMode
@@ -708,11 +924,11 @@ class EditorActivity : AppCompatActivity() {
         isPrintLayout = !isPrintLayout
         if (isPrintLayout) {
             binding.docScrollView.setPadding(dpToPx(12), dpToPx(12), dpToPx(12), dpToPx(12))
-            binding.pageContainer.setPadding(dpToPx(20), dpToPx(24), dpToPx(20), dpToPx(24))
+            binding.etDocument.setPadding(dpToPx(20), dpToPx(24), dpToPx(20), dpToPx(24))
             binding.tvLayoutMode.text = "Print Layout"
         } else {
             binding.docScrollView.setPadding(0, 0, 0, 0)
-            binding.pageContainer.setPadding(dpToPx(14), dpToPx(14), dpToPx(14), dpToPx(14))
+            binding.etDocument.setPadding(dpToPx(14), dpToPx(14), dpToPx(14), dpToPx(14))
             binding.tvLayoutMode.text = "Mobile View"
         }
     }
@@ -763,7 +979,8 @@ class EditorActivity : AppCompatActivity() {
                 "Words: $words\n" +
                     "Characters (with spaces): $charsWithSpaces\n" +
                     "Characters (no spaces): $charsNoSpaces\n" +
-                    "Paragraphs: $paragraphs"
+                    "Paragraphs: $paragraphs\n" +
+                    "Photos: ${photoViews.size}"
             )
             .setPositiveButton("OK", null)
             .show()
@@ -825,7 +1042,8 @@ class EditorActivity : AppCompatActivity() {
     private fun updateWordCount() {
         val txt = binding.etDocument.text?.toString().orEmpty()
         val words = if (txt.isBlank()) 0 else txt.trim().split(Regex("\\s+")).size
-        binding.tvWordCount.text = "$words words  •  ${txt.length} chars"
+        val photoLabel = if (photoViews.isEmpty()) "" else "  •  ${photoViews.size} photo(s)"
+        binding.tvWordCount.text = "$words words  •  ${txt.length} chars$photoLabel"
     }
 
     private fun queryDisplayName(uri: Uri): String? {

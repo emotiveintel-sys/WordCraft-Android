@@ -245,10 +245,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_page_sheet"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:elevation="2dp"
-            android:minHeight="620dp"
-            android:paddingHorizontal="20dp"
-            android:paddingVertical="24dp">
+            android:minHeight="620dp">
 
             <EditText
                 android:id="@+id/etDocument"
@@ -259,10 +259,20 @@
                 android:hint="@string/editor_hint"
                 android:inputType="textMultiLine|textCapSentences"
                 android:lineSpacingMultiplier="1.25"
-                android:minHeight="560dp"
+                android:minHeight="620dp"
+                android:paddingHorizontal="20dp"
+                android:paddingVertical="24dp"
                 android:textColor="@color/text_primary"
                 android:textColorHint="#9AA0A6"
                 android:textSize="15sp" />
+
+            <!-- Floating Movable & Resizable Photo Layer -->
+            <FrameLayout
+                android:id="@+id/photoOverlayContainer"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipChildren="false"
+                android:clipToPadding="false" />
         </FrameLayout>
     </ScrollView>
 
@@ -300,6 +310,69 @@
         android:layout_height="1dp"
         android:background="@color/divider_color" />
 
+    <!-- Contextual MS Word Picture Format Bar (shown when a photo is selected) -->
+    <LinearLayout
+        android:id="@+id/photoActionBar"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:background="@color/word_blue_light"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="10dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tvPhotoDimensions"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Photo • Drag to move / resize"
+            android:textColor="@color/word_blue_dark"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btnPhotoShapeToggle"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_chip_outline"
+            android:gravity="center"
+            android:paddingHorizontal="10dp"
+            android:text="Circle"
+            android:textColor="@color/word_blue_dark"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/btnPhotoBringFront"
+            style="@style/RibbonIconButton"
+            android:contentDescription="Bring to Front"
+            android:src="@drawable/ic_bring_front"
+            app:tint="@color/word_blue_dark" />
+
+        <ImageButton
+            android:id="@+id/btnPhotoDuplicate"
+            style="@style/RibbonIconButton"
+            android:contentDescription="Duplicate Photo"
+            android:src="@drawable/ic_copy"
+            app:tint="@color/word_blue_dark" />
+
+        <ImageButton
+            android:id="@+id/btnPhotoDelete"
+            style="@style/RibbonIconButton"
+            android:contentDescription="Delete Photo"
+            android:src="@drawable/ic_delete"
+            app:tint="@color/danger_red" />
+
+        <ImageButton
+            android:id="@+id/btnPhotoDone"
+            style="@style/RibbonIconButton"
+            android:contentDescription="Done Editing Photo"
+            android:src="@drawable/ic_check"
+            app:tint="@color/word_blue" />
+    </LinearLayout>
+
     <!-- MS Word Quick Formatting Ribbon -->
     <LinearLayout
         android:id="@+id/quickRibbon"
@@ -321,6 +394,19 @@
                 android:layout_height="match_parent"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
+
+                <ImageButton
+                    android:id="@+id/btnInsertPhotoQuick"
+                    style="@style/RibbonIconButton"
+                    android:contentDescription="Insert Photo"
+                    android:src="@drawable/ic_add_photo"
+                    app:tint="@color/word_blue" />
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="22dp"
+                    android:layout_marginHorizontal="4dp"
+                    android:background="@color/divider_color" />
 
                 <ImageButton
                     android:id="@+id/btnBold"

@@ -14,21 +14,31 @@ import android.text.style.StrikethroughSpan
 import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
 import android.text.style.UnderlineSpan
+import android.util.Base64
 import android.util.Xml
+import com.wordcraft.editor.model.DocumentPhoto
 import org.xmlpull.v1.XmlPullParser
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /**
- * Pure Kotlin OOXML (.docx) Reader & Writer.
- * Zero external heavy dependencies — fast, lightweight, and fully compatible
+ * Pure Kotlin OOXML (.docx) Reader & Writer with Floating Anchored Picture Support.
+ * Zero external heavy dependencies — fast, lightweight, and compatible
  * with Microsoft Word, Google Docs, and WPS Office.
  */
 object DocxEngine {
+
+    data class DocxDocument(
+        val text: SpannableStringBuilder,
+        val photos: List<DocumentPhoto>
+    )
+
+    private const val EMU_PER_DP = 12700L
 
     private val highlightToHex = mapOf(
         "yellow" to "#FFF59D",
@@ -59,20 +69,31 @@ object DocxEngine {
     }
 
     /**
-     * Reads a .docx InputStream and converts paragraphs + inline formatting
-     * into an editable Android SpannableStringBuilder.
+     * Reads a .docx InputStream and converts paragraphs, inline formatting,
+     * and embedded/anchored photos into an editable DocxDocument.
      */
-    fun readDocx(inputStream: InputStream): SpannableStringBuilder {
+    fun readDocx(inputStream: InputStream): DocxDocument {
         var documentXmlBytes: ByteArray? = null
+        var relsXmlBytes: ByteArray? = null
+        val mediaMap = mutableMapOf<String, ByteArray>()
         val allBytes = inputStream.readBytes()
 
         try {
             ZipInputStream(ByteArrayInputStream(allBytes)).use { zis ->
                 var entry: ZipEntry? = zis.nextEntry
                 while (entry != null) {
-                    if (entry.name.equals("word/document.xml", ignoreCase = true)) {
-                        documentXmlBytes = zis.readBytes()
-                        break
+                    val entryName = entry.name
+                    when {
+                        entryName.equals("word/document.xml", ignoreCase = true) -> {
+                            documentXmlBytes = zis.readBytes()
+                        }
+                        entryName.equals("word/_rels/document.xml.rels", ignoreCase = true) -> {
+                            relsXmlBytes = zis.readBytes()
+                        }
+                        entryName.startsWith("word/media/", ignoreCase = true) && !entry.isDirectory -> {
+                            val relTarget = entryName.removePrefix("word/")
+                            mediaMap[relTarget] = zis.readBytes()
+                        }
                     }
                     entry = zis.nextEntry
                 }
@@ -82,14 +103,43 @@ object DocxEngine {
         }
 
         val xmlBytes = documentXmlBytes
-            ?: return SpannableStringBuilder(String(allBytes, Charsets.UTF_8))
+            ?: return DocxDocument(SpannableStringBuilder(String(allBytes, Charsets.UTF_8)), emptyList())
 
-        return parseDocumentXml(xmlBytes)
+        val relIdToTarget = parseRelationships(relsXmlBytes)
+        return parseDocumentXml(xmlBytes, relIdToTarget, mediaMap)
     }
 
-    private fun parseDocumentXml(xmlBytes: ByteArray): SpannableStringBuilder {
+    private fun parseRelationships(relsBytes: ByteArray?): Map<String, String> {
+        if (relsBytes == null) return emptyMap()
+        val map = mutableMapOf<String, String>()
+        try {
+            val parser = Xml.newPullParser()
+            parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
+            parser.setInput(ByteArrayInputStream(relsBytes), "UTF-8")
+            var event = parser.eventType
+            while (event != XmlPullParser.END_DOCUMENT) {
+                if (event == XmlPullParser.START_TAG && stripPrefix(parser.name) == "Relationship") {
+                    val id = getAttr(parser, "Id")
+                    val target = getAttr(parser, "Target")
+                    if (id != null && target != null) {
+                        map[id] = target.removePrefix("/")
+                    }
+                }
+                event = parser.next()
+            }
+        } catch (_: Exception) {
+        }
+        return map
+    }
+
+    private fun parseDocumentXml(
+        xmlBytes: ByteArray,
+        relIdToTarget: Map<String, String>,
+        mediaMap: Map<String, ByteArray>
+    ): DocxDocument {
         val sb = SpannableStringBuilder()
         val pendingAlignments = mutableListOf<Triple<Int, Int, Layout.Alignment>>()
+        val photos = mutableListOf<DocumentPhoto>()
 
         val parser = Xml.newPullParser()
         parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
@@ -100,6 +150,18 @@ object DocxEngine {
         var inRun = false
         var inRunProps = false
         var inText = false
+
+        // Drawing / Image state
+        var inDrawing = false
+        var inPosH = false
+        var inPosV = false
+        var inPosOffset = false
+        var drawingX = 24f
+        var drawingY = 24f
+        var drawingW = 120f
+        var drawingH = 120f
+        var drawingCircular = false
+        var drawingEmbedId: String? = null
 
         var paraStart = 0
         var paraAlign: Layout.Alignment? = null
@@ -211,13 +273,45 @@ object DocxEngine {
                             val ascii = getAttr(parser, "ascii") ?: getAttr(parser, "hAnsi")
                             runFont = mapWordFontToAndroid(ascii)
                         }
+                        "drawing" -> if (inRun) {
+                            inDrawing = true
+                            drawingX = 24f + (photos.size * 20f)
+                            drawingY = 24f + (photos.size * 20f)
+                            drawingW = 120f
+                            drawingH = 120f
+                            drawingCircular = false
+                            drawingEmbedId = null
+                        }
+                        "positionH" -> if (inDrawing) inPosH = true
+                        "positionV" -> if (inDrawing) inPosV = true
+                        "posOffset" -> if (inDrawing && (inPosH || inPosV)) inPosOffset = true
+                        "extent" -> if (inDrawing) {
+                            val cx = getAttr(parser, "cx")?.toLongOrNull()
+                            val cy = getAttr(parser, "cy")?.toLongOrNull()
+                            if (cx != null && cx > 0) drawingW = (cx.toFloat() / EMU_PER_DP).coerceIn(44f, 340f)
+                            if (cy != null && cy > 0) drawingH = (cy.toFloat() / EMU_PER_DP).coerceIn(44f, 480f)
+                        }
+                        "docPr" -> if (inDrawing) {
+                            val descr = getAttr(parser, "descr")
+                            drawingCircular = descr?.contains("circle", ignoreCase = true) == true
+                        }
+                        "blip" -> if (inDrawing) {
+                            drawingEmbedId = getAttr(parser, "embed")
+                        }
                         "t" -> if (inRun) inText = true
                         "tab" -> if (inRun) sb.append("    ")
                         "br" -> if (inRun) sb.append("\n")
                     }
                 }
                 XmlPullParser.TEXT -> {
-                    if (inText && inRun) {
+                    if (inPosOffset && inDrawing) {
+                        val emu = parser.text?.trim()?.toLongOrNull()
+                        if (emu != null) {
+                            val dpVal = (emu.toFloat() / EMU_PER_DP).coerceAtLeast(0f)
+                            if (inPosH) drawingX = dpVal
+                            if (inPosV) drawingY = dpVal
+                        }
+                    } else if (inText && inRun) {
                         val txt = parser.text ?: ""
                         if (txt.isNotEmpty()) {
                             val runStart = sb.length
@@ -279,6 +373,33 @@ object DocxEngine {
                 }
                 XmlPullParser.END_TAG -> {
                     when (tag) {
+                        "posOffset" -> inPosOffset = false
+                        "positionH" -> inPosH = false
+                        "positionV" -> inPosV = false
+                        "drawing" -> {
+                            val rId = drawingEmbedId
+                            val target = if (rId != null) relIdToTarget[rId] else null
+                            val bytes = if (target != null) {
+                                mediaMap[target] ?: mediaMap[target.removePrefix("word/")]
+                            } else {
+                                null
+                            }
+                            if (bytes != null && bytes.isNotEmpty()) {
+                                photos.add(
+                                    DocumentPhoto(
+                                        id = UUID.randomUUID().toString(),
+                                        imageBytes = bytes,
+                                        mimeType = "image/png",
+                                        xDp = drawingX,
+                                        yDp = drawingY,
+                                        widthDp = drawingW,
+                                        heightDp = drawingH,
+                                        isCircular = drawingCircular
+                                    )
+                                )
+                            }
+                            inDrawing = false
+                        }
                         "t" -> inText = false
                         "rPr" -> inRunProps = false
                         "r" -> inRun = false
@@ -303,7 +424,6 @@ object DocxEngine {
             eventType = parser.next()
         }
 
-        // Apply paragraph alignment spans strictly on valid Android paragraph boundaries
         for ((pStart, pEnd, align) in pendingAlignments) {
             val validStart = pStart.coerceIn(0, sb.length)
             val validEnd = if (pEnd < sb.length && sb[pEnd] == '\n') {
@@ -321,29 +441,87 @@ object DocxEngine {
             }
         }
 
-        return sb
+        return DocxDocument(sb, photos)
     }
 
     /**
-     * Writes an Android Spanned document out to a standards-compliant .docx file.
+     * Writes an Android Spanned document + floating photos out to a standards-compliant .docx file.
      */
-    fun writeDocx(spanned: Spanned, outputStream: OutputStream) {
-        val docXml = buildDocumentXml(spanned)
+    fun writeDocx(spanned: Spanned, photos: List<DocumentPhoto>, outputStream: OutputStream) {
+        val docXml = buildDocumentXml(spanned, photos)
+        val relsXml = buildDocumentRelsXml(photos.size)
         ZipOutputStream(outputStream).use { zos ->
-            putZipEntry(zos, "[Content_Types].xml", CONTENT_TYPES_XML)
-            putZipEntry(zos, "_rels/.rels", ROOT_RELS_XML)
-            putZipEntry(zos, "word/_rels/document.xml.rels", DOC_RELS_XML)
-            putZipEntry(zos, "word/styles.xml", STYLES_XML)
-            putZipEntry(zos, "word/document.xml", docXml)
+            putZipEntryText(zos, "[Content_Types].xml", CONTENT_TYPES_XML)
+            putZipEntryText(zos, "_rels/.rels", ROOT_RELS_XML)
+            putZipEntryText(zos, "word/_rels/document.xml.rels", relsXml)
+            putZipEntryText(zos, "word/styles.xml", STYLES_XML)
+            putZipEntryText(zos, "word/document.xml", docXml)
+            photos.forEachIndexed { index, photo ->
+                putZipEntryBytes(zos, "word/media/image${index + 1}.png", photo.imageBytes)
+            }
         }
     }
 
-    private fun buildDocumentXml(spanned: Spanned): String {
+    private fun buildDocumentRelsXml(photoCount: Int): String {
         val sb = StringBuilder()
         sb.append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""")
         sb.append("\n")
-        sb.append("""<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">""")
+        sb.append("""<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">""")
+        sb.append("""<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>""")
+        for (i in 1..photoCount) {
+            sb.append("""<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image$i.png"/>""")
+        }
+        sb.append("</Relationships>")
+        return sb.toString()
+    }
+
+    private fun buildDocumentXml(spanned: Spanned, photos: List<DocumentPhoto>): String {
+        val sb = StringBuilder()
+        sb.append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""")
+        sb.append("\n")
+        sb.append(
+            """<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" """ +
+                """xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" """ +
+                """xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" """ +
+                """xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" """ +
+                """xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">"""
+        )
         sb.append("<w:body>")
+
+        // Emit floating anchored photos at top of body so MS Word & WordCraft anchor them to page coordinates
+        if (photos.isNotEmpty()) {
+            sb.append("<w:p>")
+            photos.forEachIndexed { index, photo ->
+                val picIndex = index + 1
+                val relId = "rId${picIndex + 1}"
+                val xEmu = (photo.xDp * EMU_PER_DP).toLong().coerceAtLeast(0L)
+                val yEmu = (photo.yDp * EMU_PER_DP).toLong().coerceAtLeast(0L)
+                val wEmu = (photo.widthDp * EMU_PER_DP).toLong().coerceAtLeast(EMU_PER_DP * 24)
+                val hEmu = (photo.heightDp * EMU_PER_DP).toLong().coerceAtLeast(EMU_PER_DP * 24)
+                val shapeDescr = if (photo.isCircular) "circle" else "rect"
+
+                sb.append("<w:r><w:drawing>")
+                sb.append("""<wp:anchor distT="0" distB="0" distL="114300" distR="114300" simplePos="0" relativeHeight="${251658240 + picIndex}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1">""")
+                sb.append("""<wp:simplePos x="0" y="0"/>""")
+                sb.append("""<wp:positionH relativeFrom="margin"><wp:posOffset>$xEmu</wp:posOffset></wp:positionH>""")
+                sb.append("""<wp:positionV relativeFrom="margin"><wp:posOffset>$yEmu</wp:posOffset></wp:positionV>""")
+                sb.append("""<wp:extent cx="$wEmu" cy="$hEmu"/>""")
+                sb.append("""<wp:effectExtent l="0" t="0" r="0" b="0"/>""")
+                sb.append("""<wp:wrapNone/>""")
+                sb.append("""<wp:docPr id="$picIndex" name="Picture $picIndex" descr="$shapeDescr"/>""")
+                sb.append("""<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>""")
+                sb.append("""<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">""")
+                sb.append("""<pic:pic>""")
+                sb.append("""<pic:nvPicPr><pic:cNvPr id="$picIndex" name="image$picIndex.png"/><pic:cNvPicPr/></pic:nvPicPr>""")
+                sb.append("""<pic:blipFill><a:blip r:embed="$relId"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>""")
+                sb.append("""<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="$wEmu" cy="$hEmu"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>""")
+                sb.append("""</pic:pic>""")
+                sb.append("""</a:graphicData></a:graphic>""")
+                sb.append("""</wp:anchor>""")
+                sb.append("</w:drawing></w:r>")
+            }
+            sb.append("</w:p>")
+        }
 
         val fullText = spanned.toString()
         var lineStart = 0
@@ -448,13 +626,21 @@ object DocxEngine {
     }
 
     /**
-     * Converts the Spanned document into clean HTML for Android's built-in Print / Export to PDF.
+     * Converts the Spanned document + floating photos into clean HTML for Android's built-in Print / Export to PDF.
      */
-    fun toPrintableHtml(spanned: Spanned, title: String): String {
+    fun toPrintableHtml(spanned: Spanned, photos: List<DocumentPhoto>, title: String): String {
         val sb = StringBuilder()
         sb.append("<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><title>")
         sb.append(escapeXml(title))
-        sb.append("</title><style>body{font-family:Calibri,Arial,sans-serif;font-size:14pt;line-height:1.5;color:#1F2328;margin:32px;}p{margin:0 0 10px 0;white-space:pre-wrap;}</style></head><body>")
+        sb.append("</title><style>body{font-family:Calibri,Arial,sans-serif;font-size:14pt;line-height:1.5;color:#1F2328;margin:0;padding:24px;position:relative;}p{margin:0 0 10px 0;white-space:pre-wrap;}</style></head><body>")
+
+        for (photo in photos) {
+            val b64 = Base64.encodeToString(photo.imageBytes, Base64.NO_WRAP)
+            val radiusCss = if (photo.isCircular) "border-radius:50%;" else ""
+            sb.append(
+                "<img src=\"data:image/png;base64,$b64\" style=\"position:absolute;left:${photo.xDp}px;top:${photo.yDp}px;width:${photo.widthDp}px;height:${photo.heightDp}px;object-fit:fill;$radiusCss\"/>"
+            )
+        }
 
         val fullText = spanned.toString()
         var lineStart = 0
@@ -526,7 +712,7 @@ object DocxEngine {
         when (templateKey) {
             "resume" -> {
                 appendStyled(sb, "YOUR FULL NAME\n", sizeSp = 22, bold = true, color = Color.parseColor("#103F91"))
-                appendStyled(sb, "City, Country  •  email@example.com  •  +91 00000 00000\n\n", sizeSp = 12, color = Color.parseColor("#5F6368"))
+                appendStyled(sb, "City, Country  •  email@example.com\n+91 00000 00000\n\n", sizeSp = 12, color = Color.parseColor("#5F6368"))
                 appendStyled(sb, "PROFESSIONAL SUMMARY\n", sizeSp = 15, bold = true, color = Color.parseColor("#185ABD"))
                 appendStyled(sb, "Motivated and detail-oriented professional with strong analytical, technical, and communication skills.\n\n", sizeSp = 14)
                 appendStyled(sb, "EXPERIENCE\n", sizeSp = 15, bold = true, color = Color.parseColor("#185ABD"))
@@ -581,9 +767,15 @@ object DocxEngine {
         if (color != null) sb.setSpan(ForegroundColorSpan(color), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
 
-    private fun putZipEntry(zos: ZipOutputStream, name: String, content: String) {
+    private fun putZipEntryText(zos: ZipOutputStream, name: String, content: String) {
         zos.putNextEntry(ZipEntry(name))
         zos.write(content.toByteArray(Charsets.UTF_8))
+        zos.closeEntry()
+    }
+
+    private fun putZipEntryBytes(zos: ZipOutputStream, name: String, bytes: ByteArray) {
+        zos.putNextEntry(ZipEntry(name))
+        zos.write(bytes)
         zos.closeEntry()
     }
 
@@ -643,6 +835,9 @@ object DocxEngine {
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
   <Default Extension="xml" ContentType="application/xml"/>
+  <Default Extension="png" ContentType="image/png"/>
+  <Default Extension="jpeg" ContentType="image/jpeg"/>
+  <Default Extension="jpg" ContentType="image/jpeg"/>
   <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
   <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
 </Types>"""
@@ -650,11 +845,6 @@ object DocxEngine {
     private const val ROOT_RELS_XML = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
-</Relationships>"""
-
-    private const val DOC_RELS_XML = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
 </Relationships>"""
 
     private const val STYLES_XML = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
