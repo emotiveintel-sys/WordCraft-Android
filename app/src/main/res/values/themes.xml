@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.WordCraft" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/word_blue</item>
+        <item name="colorPrimaryDark">@color/word_blue_dark</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/word_blue</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="android:statusBarColor">@color/word_blue_dark</item>
+        <item name="android:navigationBarColor">@color/ribbon_bg</item>
+    </style>
+
+    <style name="RibbonIconBtn">
+        <item name="android:layout_width">38dp</item>
+        <item name="android:layout_height">36dp</item>
+        <item name="android:background">@drawable/bg_ribbon_btn</item>
+        <item name="android:scaleType">centerInside</item>
+        <item name="android:padding">7dp</item>
+        <item name="android:layout_marginHorizontal">2dp</item>
+    </style>
+
+    <style name="DrawerChipBtn">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">34dp</item>
+        <item name="android:background">@drawable/bg_ribbon_chip</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingHorizontal">11dp</item>
+        <item name="android:layout_marginEnd">6dp</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="TabLabelStyle">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingHorizontal">13dp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/text_secondary</item>
+    </style>
+
+    <style name="GroupHeaderStyle">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:letterSpacing">0.06</item>
+        <item name="android:layout_marginTop">10dp</item>
+        <item name="android:layout_marginBottom">6dp</item>
+    </style>
+</resources>

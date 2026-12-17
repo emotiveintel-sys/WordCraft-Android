@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WordCraft</string>
+    <string name="home_subtitle">Mobile Document Suite</string>
+    <string name="search_hint">Search documents &amp; drafts...</string>
+    <string name="editor_hint">Start typing your document here...</string>
+    <string name="saved">Saved</string>
+    <string name="unsaved">Unsaved changes</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_new">New</string>
+    <string name="nav_open">Open</string>
+    <string name="nav_settings">Settings</string>
+</resources>

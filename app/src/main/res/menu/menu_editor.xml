@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:id="@+id/action_save" android:title="Save (.docx)" app:showAsAction="never" />
+    <item android:id="@+id/action_save_as" android:title="Save As (.docx)" app:showAsAction="never" />
+    <item android:id="@+id/action_share_docx" android:title="Share Document (.docx)" app:showAsAction="never" />
+    <item android:id="@+id/action_export_pdf" android:title="Print / Export as PDF" app:showAsAction="never" />
+    <item android:id="@+id/action_export_txt" android:title="Export Plain Text (.txt)" app:showAsAction="never" />
+    <item android:id="@+id/action_mobile_view" android:title="Switch Mobile / Print Layout" app:showAsAction="never" />
+    <item android:id="@+id/action_read_aloud" android:title="Read Aloud (TTS)" app:showAsAction="never" />
+    <item android:id="@+id/action_word_count" android:title="Word &amp; Document Stats" app:showAsAction="never" />
+    <item android:id="@+id/action_history_log" android:title="Session Edit Log" app:showAsAction="never" />
+</menu>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="word_blue">#185ABD</color>
+    <color name="word_blue_dark">#103F91</color>
+    <color name="word_blue_mid">#2B579A</color>
+    <color name="word_blue_light">#E8F0FE</color>
+    <color name="word_blue_tint">#D2E3FC</color>
+    <color name="canvas_bg">#E6E9EE</color>
+    <color name="canvas_bg_dark">#14171A</color>
+    <color name="page_bg">#FFFFFF</color>
+    <color name="page_bg_dark">#20242A</color>
+    <color name="text_primary">#1F2328</color>
+    <color name="text_secondary">#5F6368</color>
+    <color name="text_on_dark">#F1F3F4</color>
+    <color name="divider_color">#D8DCE3</color>
+    <color name="ribbon_bg">#F5F7FA</color>
+    <color name="ribbon_active_bg">#D7E6FA</color>
+    <color name="surface_white">#FFFFFF</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+    <color name="unsaved_dot">#FFB300</color>
+    <color name="danger_red">#D93025</color>
+    <color name="success_green">#1E8E3E</color>
+    <color name="star_gold">#F4B400</color>
+</resources>

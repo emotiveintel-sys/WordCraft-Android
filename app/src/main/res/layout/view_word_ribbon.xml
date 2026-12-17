@@ -1,0 +1,379 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="305dp"
+    android:background="@color/white"
+    android:elevation="8dp"
+    android:orientation="vertical"
+    android:visibility="gone">
+
+    <!-- 6-Tab MS Word Ribbon Bar -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:background="@color/ribbon_bg"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="6dp">
+
+            <TextView
+                android:id="@+id/tabBtnHome"
+                style="@style/TabLabelStyle"
+                android:text="Home" />
+
+            <TextView
+                android:id="@+id/tabBtnInsert"
+                style="@style/TabLabelStyle"
+                android:text="Insert" />
+
+            <TextView
+                android:id="@+id/tabBtnDraw"
+                style="@style/TabLabelStyle"
+                android:text="Draw" />
+
+            <TextView
+                android:id="@+id/tabBtnLayout"
+                style="@style/TabLabelStyle"
+                android:text="Layout" />
+
+            <TextView
+                android:id="@+id/tabBtnReview"
+                style="@style/TabLabelStyle"
+                android:text="Review" />
+
+            <TextView
+                android:id="@+id/tabBtnView"
+                style="@style/TabLabelStyle"
+                android:text="View" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/divider_color" />
+
+    <!-- Scrollable Active Tab Content -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <!-- ======================== TAB 1: HOME ======================== -->
+            <LinearLayout
+                android:id="@+id/panelHome"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- Clipboard -->
+                <TextView style="@style/GroupHeaderStyle" android:layout_marginTop="0dp" android:text="CLIPBOARD" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <TextView android:id="@+id/btnHomeCut" style="@style/DrawerChipBtn" android:text="Cut" />
+                    <TextView android:id="@+id/btnHomeCopy" style="@style/DrawerChipBtn" android:text="Copy" />
+                    <TextView android:id="@+id/btnHomePaste" style="@style/DrawerChipBtn" android:text="Paste" />
+                    <TextView android:id="@+id/btnHomeSelectAll" style="@style/DrawerChipBtn" android:text="Select All" />
+                </LinearLayout>
+
+                <!-- Font & Size -->
+                <TextView style="@style/GroupHeaderStyle" android:text="FONT" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                    <Spinner
+                        android:id="@+id/spinnerFontFamily"
+                        android:layout_width="0dp"
+                        android:layout_height="38dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_chip_outline"
+                        android:paddingHorizontal="8dp" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="38dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_chip_outline"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView android:id="@+id/btnFontDecrease" android:layout_width="34dp" android:layout_height="match_parent" android:gravity="center" android:text="A-" android:textStyle="bold" android:textSize="13sp" android:textColor="@color/text_primary" />
+                        <TextView android:id="@+id/tvFontSize" android:layout_width="46dp" android:layout_height="match_parent" android:gravity="center" android:text="14 pt" android:textStyle="bold" android:textSize="12sp" android:textColor="@color/word_blue" />
+                        <TextView android:id="@+id/btnFontIncrease" android:layout_width="34dp" android:layout_height="match_parent" android:gravity="center" android:text="A+" android:textStyle="bold" android:textSize="13sp" android:textColor="@color/text_primary" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Style Toggles: B I U S Sub Sup Case Clear -->
+                <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:scrollbars="none">
+                    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+                        <TextView android:id="@+id/btnHomeBold" style="@style/DrawerChipBtn" android:text="B" android:textStyle="bold" />
+                        <TextView android:id="@+id/btnHomeItalic" style="@style/DrawerChipBtn" android:text="I" android:textStyle="italic" />
+                        <TextView android:id="@+id/btnHomeUnderline" style="@style/DrawerChipBtn" android:text="U" />
+                        <TextView android:id="@+id/btnHomeStrike" style="@style/DrawerChipBtn" android:text="S̶" />
+                        <TextView android:id="@+id/btnHomeSubscript" style="@style/DrawerChipBtn" android:text="x₂" />
+                        <TextView android:id="@+id/btnHomeSuperscript" style="@style/DrawerChipBtn" android:text="x²" />
+                        <TextView android:id="@+id/btnHomeChangeCase" style="@style/DrawerChipBtn" android:text="Aa ▾ Case" />
+                        <TextView android:id="@+id/btnHomeClearFmt" style="@style/DrawerChipBtn" android:text="Clear Format" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+
+                <!-- Font Color -->
+                <TextView style="@style/GroupHeaderStyle" android:text="FONT COLOR" />
+                <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
+                    <LinearLayout android:id="@+id/fontColorPalette" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" />
+                </HorizontalScrollView>
+
+                <!-- Highlight -->
+                <TextView style="@style/GroupHeaderStyle" android:text="HIGHLIGHT" />
+                <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
+                    <LinearLayout android:id="@+id/highlightColorPalette" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" />
+                </HorizontalScrollView>
+
+                <!-- Paragraph & Line Spacing -->
+                <TextView style="@style/GroupHeaderStyle" android:text="PARAGRAPH &amp; SPACING" />
+                <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
+                    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                        <ImageButton android:id="@+id/btnHomeAlignLeft" style="@style/RibbonIconBtn" android:contentDescription="Left" android:src="@drawable/ic_align_left" />
+                        <ImageButton android:id="@+id/btnHomeAlignCenter" style="@style/RibbonIconBtn" android:contentDescription="Center" android:src="@drawable/ic_align_center" />
+                        <ImageButton android:id="@+id/btnHomeAlignRight" style="@style/RibbonIconBtn" android:contentDescription="Right" android:src="@drawable/ic_align_right" />
+                        <ImageButton android:id="@+id/btnHomeAlignJustify" style="@style/RibbonIconBtn" android:contentDescription="Justify" android:src="@drawable/ic_align_justify" />
+                        <ImageButton android:id="@+id/btnHomeBullet" style="@style/RibbonIconBtn" android:contentDescription="Bullets" android:src="@drawable/ic_list_bullet" />
+                        <ImageButton android:id="@+id/btnHomeNumbered" style="@style/RibbonIconBtn" android:contentDescription="Numbered" android:src="@drawable/ic_list_numbered" />
+                        <ImageButton android:id="@+id/btnIndentDec" style="@style/RibbonIconBtn" android:contentDescription="Outdent" android:src="@drawable/ic_indent_dec" />
+                        <ImageButton android:id="@+id/btnIndentInc" style="@style/RibbonIconBtn" android:contentDescription="Indent" android:src="@drawable/ic_indent_inc" />
+                        <TextView android:id="@+id/btnLineSpacing" style="@style/DrawerChipBtn" android:layout_marginStart="4dp" android:text="Line: 1.25x" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+
+                <!-- MS Word Styles Gallery -->
+                <TextView style="@style/GroupHeaderStyle" android:text="STYLES" />
+                <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
+                    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+                        <TextView android:id="@+id/btnStyleNormal" style="@style/DrawerChipBtn" android:text="Normal" />
+                        <TextView android:id="@+id/btnStyleNoSpace" style="@style/DrawerChipBtn" android:text="No Spacing" />
+                        <TextView android:id="@+id/btnStyleTitle" style="@style/DrawerChipBtn" android:text="Title" android:textColor="@color/word_blue_dark" android:textStyle="bold" />
+                        <TextView android:id="@+id/btnStyleSubtitle" style="@style/DrawerChipBtn" android:text="Subtitle" android:textColor="@color/text_secondary" android:textStyle="italic" />
+                        <TextView android:id="@+id/btnStyleH1" style="@style/DrawerChipBtn" android:text="Heading 1" android:textColor="@color/word_blue" android:textStyle="bold" />
+                        <TextView android:id="@+id/btnStyleH2" style="@style/DrawerChipBtn" android:text="Heading 2" android:textColor="@color/word_blue_mid" android:textStyle="bold" />
+                        <TextView android:id="@+id/btnStyleH3" style="@style/DrawerChipBtn" android:text="Heading 3" android:textStyle="bold" />
+                        <TextView android:id="@+id/btnStyleQuote" style="@style/DrawerChipBtn" android:text="Quote" android:textStyle="italic" />
+                        <TextView android:id="@+id/btnStyleIntenseQuote" style="@style/DrawerChipBtn" android:text="Intense Quote" android:textColor="@color/word_blue" android:textStyle="italic" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+            </LinearLayout>
+
+            <!-- ======================== TAB 2: INSERT ======================== -->
+            <LinearLayout
+                android:id="@+id/panelInsert"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView style="@style/GroupHeaderStyle" android:layout_marginTop="0dp" android:text="PAGES &amp; STRUCTURE" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <TextView android:id="@+id/btnInsBlankPage" style="@style/DrawerChipBtn" android:text="Blank Page" />
+                    <TextView android:id="@+id/btnInsPageBreak" style="@style/DrawerChipBtn" android:text="Page Break" />
+                    <TextView android:id="@+id/btnInsTable" style="@style/DrawerChipBtn" android:text="Table" android:textColor="@color/word_blue" android:textStyle="bold" />
+                    <TextView android:id="@+id/btnInsDivider" style="@style/DrawerChipBtn" android:text="Divider Line" />
+                </LinearLayout>
+
+                <TextView style="@style/GroupHeaderStyle" android:text="PICTURES &amp; GRAPHICS" />
+                <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
+                    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+                        <TextView android:id="@+id/btnInsPhotoGallery" style="@style/DrawerChipBtn" android:text="Photo (Gallery)" android:textColor="@color/word_blue" android:textStyle="bold" />
+                        <TextView android:id="@+id/btnInsPhotoCamera" style="@style/DrawerChipBtn" android:text="Camera" />
+                        <TextView android:id="@+id/btnInsTextBox" style="@style/DrawerChipBtn" android:text="Text Box" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+
+                <TextView style="@style/GroupHeaderStyle" android:text="SHAPES (MOVABLE &amp; RESIZABLE)" />
+                <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
+                    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+                        <TextView android:id="@+id/btnShapeRect" style="@style/DrawerChipBtn" android:text="Rectangle" />
+                        <TextView android:id="@+id/btnShapeRoundRect" style="@style/DrawerChipBtn" android:text="Rounded Box" />
+                        <TextView android:id="@+id/btnShapeCircle" style="@style/DrawerChipBtn" android:text="Circle / Oval" />
+                        <TextView android:id="@+id/btnShapeArrow" style="@style/DrawerChipBtn" android:text="Arrow →" />
+                        <TextView android:id="@+id/btnShapeLine" style="@style/DrawerChipBtn" android:text="Line —" />
+                        <TextView android:id="@+id/btnShapeBadge" style="@style/DrawerChipBtn" android:text="Label Badge" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+
+                <TextView style="@style/GroupHeaderStyle" android:text="LINKS, COMMENTS &amp; HEADERS" />
+                <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
+                    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+                        <TextView android:id="@+id/btnInsHyperlink" style="@style/DrawerChipBtn" android:text="Link" />
+                        <TextView android:id="@+id/btnInsComment" style="@style/DrawerChipBtn" android:text="Comment" />
+                        <TextView android:id="@+id/btnInsHeader" style="@style/DrawerChipBtn" android:text="Header" />
+                        <TextView android:id="@+id/btnInsFooter" style="@style/DrawerChipBtn" android:text="Footer" />
+                        <TextView android:id="@+id/btnInsPageNumber" style="@style/DrawerChipBtn" android:text="Page #" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+
+                <TextView style="@style/GroupHeaderStyle" android:text="QUICK INSERT" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <TextView android:id="@+id/btnInsDate" style="@style/DrawerChipBtn" android:text="Date &amp; Time" />
+                    <TextView android:id="@+id/btnInsCheckbox" style="@style/DrawerChipBtn" android:text="☐ Task Box" />
+                    <TextView android:id="@+id/btnInsSymbol" style="@style/DrawerChipBtn" android:text="Symbols Ω" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ======================== TAB 3: DRAW ======================== -->
+            <LinearLayout
+                android:id="@+id/panelDraw"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView style="@style/GroupHeaderStyle" android:layout_marginTop="0dp" android:text="DRAWING TOOLS (INK &amp; SIGNATURE)" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <TextView android:id="@+id/btnDrawToggleMode" style="@style/DrawerChipBtn" android:text="Start Drawing" android:textColor="@color/word_blue" android:textStyle="bold" />
+                    <TextView android:id="@+id/btnDrawPen" style="@style/DrawerChipBtn" android:text="Pen" />
+                    <TextView android:id="@+id/btnDrawHighlighter" style="@style/DrawerChipBtn" android:text="Highlighter" />
+                    <TextView android:id="@+id/btnDrawEraser" style="@style/DrawerChipBtn" android:text="Eraser" />
+                </LinearLayout>
+
+                <TextView style="@style/GroupHeaderStyle" android:text="INK THICKNESS" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <TextView android:id="@+id/btnInkW1" style="@style/DrawerChipBtn" android:text="0.5 mm" />
+                    <TextView android:id="@+id/btnInkW2" style="@style/DrawerChipBtn" android:text="1 mm" />
+                    <TextView android:id="@+id/btnInkW3" style="@style/DrawerChipBtn" android:text="2 mm" />
+                    <TextView android:id="@+id/btnInkW4" style="@style/DrawerChipBtn" android:text="3.5 mm" />
+                    <TextView android:id="@+id/btnInkW5" style="@style/DrawerChipBtn" android:text="6 mm" />
+                </LinearLayout>
+
+                <TextView style="@style/GroupHeaderStyle" android:text="INK COLOR" />
+                <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
+                    <LinearLayout android:id="@+id/inkColorPalette" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" />
+                </HorizontalScrollView>
+
+                <TextView style="@style/GroupHeaderStyle" android:text="ACTIONS" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <TextView android:id="@+id/btnDrawUndo" style="@style/DrawerChipBtn" android:text="Undo Stroke" />
+                    <TextView android:id="@+id/btnDrawRedo" style="@style/DrawerChipBtn" android:text="Redo Stroke" />
+                    <TextView android:id="@+id/btnDrawClear" style="@style/DrawerChipBtn" android:text="Clear All Ink" android:textColor="@color/danger_red" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ======================== TAB 4: LAYOUT ======================== -->
+            <LinearLayout
+                android:id="@+id/panelLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView style="@style/GroupHeaderStyle" android:layout_marginTop="0dp" android:text="MARGINS" />
+                <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
+                    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+                        <TextView android:id="@+id/btnMarginNormal" style="@style/DrawerChipBtn" android:text="Normal (20mm)" />
+                        <TextView android:id="@+id/btnMarginNarrow" style="@style/DrawerChipBtn" android:text="Narrow (12.7mm)" />
+                        <TextView android:id="@+id/btnMarginModerate" style="@style/DrawerChipBtn" android:text="Moderate" />
+                        <TextView android:id="@+id/btnMarginWide" style="@style/DrawerChipBtn" android:text="Wide (30mm)" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+
+                <TextView style="@style/GroupHeaderStyle" android:text="ORIENTATION" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <TextView android:id="@+id/btnOrientPortrait" style="@style/DrawerChipBtn" android:text="Portrait" />
+                    <TextView android:id="@+id/btnOrientLandscape" style="@style/DrawerChipBtn" android:text="Landscape" />
+                </LinearLayout>
+
+                <TextView style="@style/GroupHeaderStyle" android:text="PAPER SIZE" />
+                <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
+                    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+                        <TextView android:id="@+id/btnSizeA4" style="@style/DrawerChipBtn" android:text="A4 (210×297mm)" />
+                        <TextView android:id="@+id/btnSizeLetter" style="@style/DrawerChipBtn" android:text="Letter (8.5×11in)" />
+                        <TextView android:id="@+id/btnSizeLegal" style="@style/DrawerChipBtn" android:text="Legal (8.5×14in)" />
+                        <TextView android:id="@+id/btnSizeA5" style="@style/DrawerChipBtn" android:text="A5 (148×210mm)" />
+                        <TextView android:id="@+id/btnSizeA3" style="@style/DrawerChipBtn" android:text="A3 (297×420mm)" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+
+                <TextView style="@style/GroupHeaderStyle" android:text="PAGE COLOR" />
+                <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
+                    <LinearLayout android:id="@+id/pageColorPalette" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" />
+                </HorizontalScrollView>
+            </LinearLayout>
+
+            <!-- ======================== TAB 5: REVIEW ======================== -->
+            <LinearLayout
+                android:id="@+id/panelReview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView style="@style/GroupHeaderStyle" android:layout_marginTop="0dp" android:text="PROOFING &amp; SPEECH" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <TextView android:id="@+id/btnRevSpellCheck" style="@style/DrawerChipBtn" android:text="Spell Check: ON" />
+                    <TextView android:id="@+id/btnRevReadAloud" style="@style/DrawerChipBtn" android:text="Read Aloud (TTS)" android:textColor="@color/word_blue" android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView style="@style/GroupHeaderStyle" android:text="WORD COUNT &amp; SEARCH" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <TextView android:id="@+id/btnRevWordCount" style="@style/DrawerChipBtn" android:text="Word &amp; Stats" />
+                    <TextView android:id="@+id/btnRevFind" style="@style/DrawerChipBtn" android:text="Find &amp; Replace" />
+                </LinearLayout>
+
+                <TextView style="@style/GroupHeaderStyle" android:text="COMMENTS &amp; LOCAL HISTORY" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <TextView android:id="@+id/btnRevNewComment" style="@style/DrawerChipBtn" android:text="+ New Comment" />
+                    <TextView android:id="@+id/btnRevViewComments" style="@style/DrawerChipBtn" android:text="Comments (0)" />
+                    <TextView android:id="@+id/btnRevEditLog" style="@style/DrawerChipBtn" android:text="Edit Log" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ======================== TAB 6: VIEW ======================== -->
+            <LinearLayout
+                android:id="@+id/panelView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView style="@style/GroupHeaderStyle" android:layout_marginTop="0dp" android:text="DOCUMENT VIEWS" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <TextView android:id="@+id/btnViewPrint" style="@style/DrawerChipBtn" android:text="A4 Print Layout" />
+                    <TextView android:id="@+id/btnViewMobile" style="@style/DrawerChipBtn" android:text="Mobile View" />
+                    <TextView android:id="@+id/btnViewReadMode" style="@style/DrawerChipBtn" android:text="Read Mode" />
+                </LinearLayout>
+
+                <TextView style="@style/GroupHeaderStyle" android:text="SHOW / HIDE" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <TextView android:id="@+id/btnViewRuler" style="@style/DrawerChipBtn" android:text="Ruler: ON" />
+                    <TextView android:id="@+id/btnViewPageBreaks" style="@style/DrawerChipBtn" android:text="Page Breaks: ON" />
+                    <TextView android:id="@+id/btnViewDarkCanvas" style="@style/DrawerChipBtn" android:text="Dark Canvas" />
+                </LinearLayout>
+
+                <TextView style="@style/GroupHeaderStyle" android:text="ZOOM (OR PINCH ON PAGE)" />
+                <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
+                    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+                        <TextView android:id="@+id/btnZoom75" style="@style/DrawerChipBtn" android:text="75%" />
+                        <TextView android:id="@+id/btnZoom100" style="@style/DrawerChipBtn" android:text="100% (Fit)" />
+                        <TextView android:id="@+id/btnZoom125" style="@style/DrawerChipBtn" android:text="125%" />
+                        <TextView android:id="@+id/btnZoom150" style="@style/DrawerChipBtn" android:text="150%" />
+                        <TextView android:id="@+id/btnZoom200" style="@style/DrawerChipBtn" android:text="200%" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+
+                <TextView style="@style/GroupHeaderStyle" android:text="EXPORT &amp; PRINT" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <TextView android:id="@+id/btnViewPrintPdf" style="@style/DrawerChipBtn" android:text="Print / Save PDF" android:textColor="@color/word_blue" android:textStyle="bold" />
+                    <TextView android:id="@+id/btnViewShareDocx" style="@style/DrawerChipBtn" android:text="Share .docx" />
+                </LinearLayout>
+            </LinearLayout>
+
+        </FrameLayout>
+    </ScrollView>
+</LinearLayout>
